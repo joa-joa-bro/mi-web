@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tienes una carta</title>
-  <!-- Librerías ligeras para confeti y compresión de enlaces -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -56,7 +54,7 @@
       transition: background 0.2s, transform 0.1s;
     }
     button:hover { background: #d62828; }
-    button:active { transform: scale(0.98); }
+    button:disabled { background: #ccc; cursor: not-allowed; }
     .btn-secundario { background: #e4e6eb; color: #050505; margin-top: 10px; }
     .btn-secundario:hover { background: #d8dadf; }
     .resultado { display: none; margin-top: 22px; text-align: center; border-top: 1px solid #eee; padding-top: 20px; }
@@ -65,7 +63,8 @@
       background: #f7f8fa;
       padding: 10px;
       border-radius: 6px;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
+      font-weight: 600;
       word-break: break-all;
       border: 1px solid #ddd;
       margin-bottom: 10px;
@@ -79,7 +78,6 @@
       justify-content: center;
       width: 100%;
     }
-
     .indicacion {
       margin-bottom: 24px;
       font-size: 1.1rem;
@@ -87,12 +85,10 @@
       font-weight: 500;
       animation: latido 1.8s infinite;
     }
-
     @keyframes latido {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.05); }
     }
-
     .sobre-wrapper {
       position: relative;
       width: 320px;
@@ -103,11 +99,7 @@
       cursor: pointer;
       transition: transform 0.3s ease;
     }
-
-    .sobre-wrapper:hover {
-      transform: translateY(-4px);
-    }
-
+    .sobre-wrapper:hover { transform: translateY(-4px); }
     .papel-interno {
       position: absolute;
       bottom: 10px;
@@ -127,7 +119,6 @@
       text-align: center;
       overflow: hidden;
     }
-
     .sobre-frente {
       position: absolute;
       inset: 0;
@@ -145,7 +136,6 @@
       border-top: 110px solid transparent;
       border-bottom: 110px solid #f04756;
     }
-
     .solapa-superior {
       position: absolute;
       top: 0;
@@ -159,8 +149,6 @@
       transition: transform 0.6s ease, z-index 0.2s;
       z-index: 4;
     }
-
-    /* Sello personalizado en el centro */
     .sello {
       position: absolute;
       top: 90px;
@@ -179,23 +167,13 @@
       font-size: 1.05rem;
       font-weight: 800;
       color: #5c3a00;
-      letter-spacing: 0.5px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.28);
       transition: opacity 0.3s ease, transform 0.3s ease;
       white-space: nowrap;
     }
-
-    .sobre-wrapper.abierto .solapa-superior {
-      transform: rotateX(180deg);
-      z-index: 1;
-    }
-    .sobre-wrapper.abierto .sello {
-      opacity: 0;
-      transform: translateX(-50%) scale(0.5);
-    }
-    .sobre-wrapper.abierto .papel-interno {
-      transform: translateY(-130px);
-    }
+    .sobre-wrapper.abierto .solapa-superior { transform: rotateX(180deg); z-index: 1; }
+    .sobre-wrapper.abierto .sello { opacity: 0; transform: translateX(-50%) scale(0.5); }
+    .sobre-wrapper.abierto .papel-interno { transform: translateY(-130px); }
 
     #carta-desplegada {
       display: none;
@@ -209,54 +187,37 @@
       text-align: center;
       animation: aparecerCarta 0.6s ease forwards;
     }
-
     @keyframes aparecerCarta {
       from { opacity: 0; transform: translateY(30px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-
-    #titulo-mostrado {
-      color: #d62828;
-      font-size: 1.7rem;
-      margin: 0 0 16px;
-    }
-
-    #texto-mostrado {
-      white-space: pre-wrap;
-      line-height: 1.7;
-      font-size: 1.15rem;
-      color: #333;
-      margin: 0 0 20px;
-    }
-
-    #firma-mostrada {
-      font-style: italic;
-      font-weight: 600;
-      color: #d62828;
-      font-size: 1.05rem;
-      margin-bottom: 28px;
-    }
+    #titulo-mostrado { color: #d62828; font-size: 1.7rem; margin: 0 0 16px; }
+    #texto-mostrado { white-space: pre-wrap; line-height: 1.7; font-size: 1.15rem; color: #333; margin: 0 0 20px; }
+    #firma-mostrada { font-style: italic; font-weight: 600; color: #d62828; font-size: 1.05rem; margin-bottom: 28px; }
+    #cargando { display: none; font-size: 1.1rem; color: #555; font-weight: 500; }
   </style>
 </head>
 <body>
+
+  <div id="cargando">Abriendo carta... ✉️</div>
 
   <!-- 1. MODO CREADOR -->
   <div id="vista-creador" class="contenedor-creador">
     <h1>Crear Carta con QR</h1>
     
     <label for="titulo">Título de la carta</label>
-    <input type="text" id="titulo" placeholder="Ej: Para mi persona favorita">
+    <input type="text" id="titulo" placeholder="Ej: ¡Feliz cumpleaños! / Invitación / Para vos">
 
     <label for="sello-input">Sello / Firma del sobre (máx. 8 caracteres o emoji)</label>
-    <input type="text" id="sello-input" maxlength="8" placeholder="Ej: ❤️, J & M, Tu fan">
+    <input type="text" id="sello-input" maxlength="8" placeholder="Ej: ⭐, ✉️, 🎉, Tu nombre">
 
     <label for="mensaje">Escribe tu mensaje</label>
-    <textarea id="mensaje" placeholder="Escribe aquí lo que saldrá dentro del sobre..."></textarea>
+    <textarea id="mensaje" placeholder="Escribe aquí el mensaje que aparecerá al abrir el sobre..."></textarea>
 
-    <button onclick="generarEnlace()">Generar Carta y QR</button>
+    <button id="btn-generar" onclick="generarEnlace()">Generar Carta y QR</button>
 
     <div id="resultado" class="resultado">
-      <p style="margin: 0 0 8px; font-weight: 600;">Tu enlace comprimido listo:</p>
+      <p style="margin: 0 0 8px; font-weight: 600;">Tu enlace corto listo:</p>
       <div id="enlace-texto" class="enlace-caja"></div>
       <button class="btn-secundario" onclick="copiarEnlace()">Copiar enlace</button>
       
@@ -275,7 +236,7 @@
     
     <div id="sobre" class="sobre-wrapper" onclick="abrirSobre()">
       <div class="solapa-superior"></div>
-      <div id="sello-sobre" class="sello">❤️</div>
+      <div id="sello-sobre" class="sello">⭐</div>
       <div class="papel-interno">
         <strong id="preview-titulo" style="color: #d62828; font-size: 1rem;"></strong>
       </div>
@@ -291,80 +252,72 @@
     <button class="btn-secundario" onclick="irAlCreador()" style="max-width: 240px; margin: 0 auto;">Crear mi propia carta</button>
   </div>
 
-  <script>
-    let yaAbierto = false;
+  <!-- CONEXIÓN CON FIREBASE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    window.onload = function() {
-      const parametros = new URLSearchParams(window.location.search);
-      const comprimido = parametros.get('z');
-
-      if (comprimido) {
-        try {
-          const jsonStr = LZString.decompressFromEncodedURIComponent(comprimido);
-          const datos = JSON.parse(jsonStr);
-
-          document.getElementById('vista-creador').style.display = 'none';
-          document.getElementById('vista-sobre').style.display = 'flex';
-          
-          const firma = datos.s || '❤️';
-          document.getElementById('sello-sobre').textContent = firma;
-          document.getElementById('preview-titulo').textContent = datos.t || '¡Sorpresa!';
-          document.getElementById('titulo-mostrado').textContent = datos.t || '';
-          document.getElementById('texto-mostrado').textContent = datos.m || '';
-          if (datos.s) {
-            document.getElementById('firma-mostrada').textContent = '— ' + datos.s;
-          }
-          if (datos.t) document.title = datos.t;
-        } catch (e) {
-          console.error('Error al descomprimir la carta', e);
-        }
-      }
+    const firebaseConfig = {
+      apiKey: "AIzaSyDTuf5dzpHPh3PxUC6037kiczdcovU3j9I",
+      authDomain: "cartas-qr-1234.firebaseapp.com",
+      projectId: "cartas-qr-1234",
+      storageBucket: "cartas-qr-1234.firebasestorage.app",
+      messagingSenderId: "804751149591",
+      appId: "1:804751149591:web:f45ebac276fa9d02756a52"
     };
 
-    function abrirSobre() {
-      if (yaAbierto) return;
-      yaAbierto = true;
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    let yaAbierto = false;
 
-      const sobre = document.getElementById('sobre');
-      document.getElementById('texto-tocar').style.opacity = '0';
-      sobre.classList.add('abierto');
-      lanzarConfetiLateral();
-
-      setTimeout(() => {
-        document.getElementById('vista-sobre').style.display = 'none';
-        document.getElementById('carta-desplegada').style.display = 'block';
-      }, 1100);
+    function crearIdCorto() {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let id = '';
+      for (let i = 0; i < 5; i++) {
+        id += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return id;
     }
 
-    function lanzarConfetiLateral() {
-      if (typeof confetti !== 'function') return;
+    window.addEventListener('DOMContentLoaded', async () => {
+      const parametros = new URLSearchParams(window.location.search);
+      const idCarta = parametros.get('id');
 
-      const duracion = 2500;
-      const fin = Date.now() + duracion;
+      if (idCarta) {
+        document.getElementById('vista-creador').style.display = 'none';
+        document.getElementById('cargando').style.display = 'block';
 
-      (function frame() {
-        confetti({
-          particleCount: 5,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0, y: 0.65 },
-          colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc']
-        });
-        confetti({
-          particleCount: 5,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1, y: 0.65 },
-          colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc']
-        });
+        try {
+          const ref = doc(db, "cartas", idCarta);
+          const snap = await getDoc(ref);
 
-        if (Date.now() < fin) {
-          requestAnimationFrame(frame);
+          document.getElementById('cargando').style.display = 'none';
+
+          if (snap.exists()) {
+            const datos = snap.data();
+            document.getElementById('vista-sobre').style.display = 'flex';
+            
+            const firma = datos.sello || '⭐';
+            document.getElementById('sello-sobre').textContent = firma;
+            document.getElementById('preview-titulo').textContent = datos.titulo || '¡Sorpresa!';
+            document.getElementById('titulo-mostrado').textContent = datos.titulo || '';
+            document.getElementById('texto-mostrado').textContent = datos.mensaje || '';
+            if (datos.sello) {
+              document.getElementById('firma-mostrada').textContent = '— ' + datos.sello;
+            }
+            if (datos.titulo) document.title = datos.titulo;
+          } else {
+            alert('No se encontró esta carta o el enlace es incorrecto.');
+            irAlCreador();
+          }
+        } catch (error) {
+          console.error(error);
+          alert('Error al conectar con la base de datos.');
         }
-      }());
-    }
+      }
+    });
 
-    function generarEnlace() {
+    window.generarEnlace = async function() {
       const titulo = document.getElementById('titulo').value.trim();
       const sello = document.getElementById('sello-input').value.trim();
       const mensaje = document.getElementById('mensaje').value.trim();
@@ -374,30 +327,70 @@
         return;
       }
 
-      // Claves cortas (t, s, m) + compresión LZString para minimizar el tamaño de la URL
-      const paquete = JSON.stringify({ t: titulo, s: sello, m: mensaje });
-      const comprimido = LZString.compressToEncodedURIComponent(paquete);
-      
-      const urlBase = window.location.origin + window.location.pathname;
-      const enlaceFinal = urlBase + '?z=' + comprimido;
+      const btn = document.getElementById('btn-generar');
+      btn.disabled = true;
+      btn.textContent = 'Guardando en la nube...';
 
-      document.getElementById('enlace-texto').textContent = enlaceFinal;
-      const urlQR = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(enlaceFinal);
-      document.getElementById('imagen-qr').src = urlQR;
-      document.getElementById('descargar-qr').href = urlQR;
-      document.getElementById('resultado').style.display = 'block';
+      try {
+        const idCorto = crearIdCorto();
+        await setDoc(doc(db, "cartas", idCorto), {
+          titulo: titulo,
+          sello: sello,
+          mensaje: mensaje,
+          creado: new Date().toISOString()
+        });
+
+        const urlBase = window.location.origin + window.location.pathname;
+        const enlaceFinal = urlBase + '?id=' + idCorto;
+
+        document.getElementById('enlace-texto').textContent = enlaceFinal;
+        const urlQR = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(enlaceFinal);
+        document.getElementById('imagen-qr').src = urlQR;
+        document.getElementById('descargar-qr').href = urlQR;
+        document.getElementById('resultado').style.display = 'block';
+      } catch (error) {
+        console.error(error);
+        alert('Error al guardar en la base de datos.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generar Carta y QR';
+      }
+    };
+
+    window.abrirSobre = function() {
+      if (yaAbierto) return;
+      yaAbierto = true;
+
+      document.getElementById('texto-tocar').style.opacity = '0';
+      document.getElementById('sobre').classList.add('abierto');
+      lanzarConfetiLateral();
+
+      setTimeout(() => {
+        document.getElementById('vista-sobre').style.display = 'none';
+        document.getElementById('carta-desplegada').style.display = 'block';
+      }, 1100);
+    };
+
+    function lanzarConfetiLateral() {
+      if (typeof confetti !== 'function') return;
+      const fin = Date.now() + 2500;
+      (function frame() {
+        confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0, y: 0.65 }, colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'] });
+        confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1, y: 0.65 }, colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'] });
+        if (Date.now() < fin) requestAnimationFrame(frame);
+      }());
     }
 
-    function copiarEnlace() {
+    window.copiarEnlace = function() {
       const enlace = document.getElementById('enlace-texto').textContent;
       navigator.clipboard.writeText(enlace).then(() => {
         alert('¡Enlace copiado al portapapeles!');
       });
-    }
+    };
 
-    function irAlCreador() {
+    window.irAlCreador = function() {
       window.location.href = window.location.origin + window.location.pathname;
-    }
+    };
   </script>
 </body>
 </html>
