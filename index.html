@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tienes una carta</title>
-  <!-- Librería ligera para el efecto de confeti -->
+  <!-- Librerías ligeras para confeti y compresión de enlaces -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -107,7 +108,6 @@
       transform: translateY(-4px);
     }
 
-    /* Papel interior que sale hacia arriba */
     .papel-interno {
       position: absolute;
       bottom: 10px;
@@ -128,7 +128,6 @@
       overflow: hidden;
     }
 
-    /* Solapas laterales e inferior del sobre */
     .sobre-frente {
       position: absolute;
       inset: 0;
@@ -147,7 +146,6 @@
       border-bottom: 110px solid #f04756;
     }
 
-    /* Solapa superior (tapa que se abre) */
     .solapa-superior {
       position: absolute;
       top: 0;
@@ -162,26 +160,31 @@
       z-index: 4;
     }
 
-    /* Sello central */
+    /* Sello personalizado en el centro */
     .sello {
       position: absolute;
-      top: 95px;
+      top: 90px;
       left: 50%;
       transform: translateX(-50%);
-      width: 46px;
-      height: 46px;
-      background: #ffb703;
-      border-radius: 50%;
+      min-width: 54px;
+      height: 54px;
+      padding: 0 10px;
+      background: radial-gradient(circle at 30% 30%, #ffd166, #e09f3e);
+      border: 2px dashed #b07d2b;
+      border-radius: 50px;
       z-index: 5;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.3rem;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #5c3a00;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
       transition: opacity 0.3s ease, transform 0.3s ease;
+      white-space: nowrap;
     }
 
-    /* Estados cuando el sobre se abre */
     .sobre-wrapper.abierto .solapa-superior {
       transform: rotateX(180deg);
       z-index: 1;
@@ -194,7 +197,6 @@
       transform: translateY(-130px);
     }
 
-    /* Tarjeta final desplegada para leer cómodamente */
     #carta-desplegada {
       display: none;
       background: #fffdf9;
@@ -224,7 +226,15 @@
       line-height: 1.7;
       font-size: 1.15rem;
       color: #333;
-      margin: 0 0 28px;
+      margin: 0 0 20px;
+    }
+
+    #firma-mostrada {
+      font-style: italic;
+      font-weight: 600;
+      color: #d62828;
+      font-size: 1.05rem;
+      margin-bottom: 28px;
     }
   </style>
 </head>
@@ -237,13 +247,16 @@
     <label for="titulo">Título de la carta</label>
     <input type="text" id="titulo" placeholder="Ej: Para mi persona favorita">
 
+    <label for="sello-input">Sello / Firma del sobre (máx. 8 caracteres o emoji)</label>
+    <input type="text" id="sello-input" maxlength="8" placeholder="Ej: ❤️, J & M, Tu fan">
+
     <label for="mensaje">Escribe tu mensaje</label>
     <textarea id="mensaje" placeholder="Escribe aquí lo que saldrá dentro del sobre..."></textarea>
 
     <button onclick="generarEnlace()">Generar Carta y QR</button>
 
     <div id="resultado" class="resultado">
-      <p style="margin: 0 0 8px; font-weight: 600;">Tu enlace listo:</p>
+      <p style="margin: 0 0 8px; font-weight: 600;">Tu enlace comprimido listo:</p>
       <div id="enlace-texto" class="enlace-caja"></div>
       <button class="btn-secundario" onclick="copiarEnlace()">Copiar enlace</button>
       
@@ -262,7 +275,7 @@
     
     <div id="sobre" class="sobre-wrapper" onclick="abrirSobre()">
       <div class="solapa-superior"></div>
-      <div class="sello">❤️</div>
+      <div id="sello-sobre" class="sello">❤️</div>
       <div class="papel-interno">
         <strong id="preview-titulo" style="color: #d62828; font-size: 1rem;"></strong>
       </div>
@@ -274,6 +287,7 @@
   <div id="carta-desplegada">
     <h1 id="titulo-mostrado"></h1>
     <p id="texto-mostrado"></p>
+    <div id="firma-mostrada"></div>
     <button class="btn-secundario" onclick="irAlCreador()" style="max-width: 240px; margin: 0 auto;">Crear mi propia carta</button>
   </div>
 
@@ -282,20 +296,27 @@
 
     window.onload = function() {
       const parametros = new URLSearchParams(window.location.search);
-      const codigo = parametros.get('c');
+      const comprimido = parametros.get('z');
 
-      if (codigo) {
+      if (comprimido) {
         try {
-          const datos = JSON.parse(decodeURIComponent(escape(atob(codigo))));
+          const jsonStr = LZString.decompressFromEncodedURIComponent(comprimido);
+          const datos = JSON.parse(jsonStr);
+
           document.getElementById('vista-creador').style.display = 'none';
           document.getElementById('vista-sobre').style.display = 'flex';
           
+          const firma = datos.s || '❤️';
+          document.getElementById('sello-sobre').textContent = firma;
           document.getElementById('preview-titulo').textContent = datos.t || '¡Sorpresa!';
           document.getElementById('titulo-mostrado').textContent = datos.t || '';
           document.getElementById('texto-mostrado').textContent = datos.m || '';
+          if (datos.s) {
+            document.getElementById('firma-mostrada').textContent = '— ' + datos.s;
+          }
           if (datos.t) document.title = datos.t;
         } catch (e) {
-          console.error('Enlace inválido');
+          console.error('Error al descomprimir la carta', e);
         }
       }
     };
@@ -306,14 +327,9 @@
 
       const sobre = document.getElementById('sobre');
       document.getElementById('texto-tocar').style.opacity = '0';
-      
-      // 1. Abre la solapa y saca el papel hacia arriba
       sobre.classList.add('abierto');
-
-      // 2. Lanza confeti desde ambos lados
       lanzarConfetiLateral();
 
-      // 3. Después de que sale el papel, despliega la carta completa para leerla bien
       setTimeout(() => {
         document.getElementById('vista-sobre').style.display = 'none';
         document.getElementById('carta-desplegada').style.display = 'block';
@@ -327,7 +343,6 @@
       const fin = Date.now() + duracion;
 
       (function frame() {
-        // Confeti desde la izquierda
         confetti({
           particleCount: 5,
           angle: 60,
@@ -335,7 +350,6 @@
           origin: { x: 0, y: 0.65 },
           colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc']
         });
-        // Confeti desde la derecha
         confetti({
           particleCount: 5,
           angle: 120,
@@ -352,6 +366,7 @@
 
     function generarEnlace() {
       const titulo = document.getElementById('titulo').value.trim();
+      const sello = document.getElementById('sello-input').value.trim();
       const mensaje = document.getElementById('mensaje').value.trim();
 
       if (!mensaje && !titulo) {
@@ -359,10 +374,12 @@
         return;
       }
 
-      const paquete = JSON.stringify({ t: titulo, m: mensaje });
-      const codificado = btoa(unescape(encodeURIComponent(paquete)));
+      // Claves cortas (t, s, m) + compresión LZString para minimizar el tamaño de la URL
+      const paquete = JSON.stringify({ t: titulo, s: sello, m: mensaje });
+      const comprimido = LZString.compressToEncodedURIComponent(paquete);
+      
       const urlBase = window.location.origin + window.location.pathname;
-      const enlaceFinal = urlBase + '?c=' + encodeURIComponent(codificado);
+      const enlaceFinal = urlBase + '?z=' + comprimido;
 
       document.getElementById('enlace-texto').textContent = enlaceFinal;
       const urlQR = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(enlaceFinal);
