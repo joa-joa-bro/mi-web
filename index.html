@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tienes una carta</title>
+  <!-- Librería de confeti que soporta formas y emojis personalizados -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -24,25 +25,118 @@
     .contenedor-creador {
       background: #ffffff;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       padding: 28px;
       border-radius: 16px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
     }
     h1 { margin-top: 0; font-size: 1.5rem; text-align: center; color: #222; }
-    label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.9rem; }
-    input, textarea {
+    label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.9rem; color: #333; }
+    input[type="text"], textarea, select {
       width: 100%;
-      padding: 12px;
+      padding: 10px 12px;
       border: 1px solid #ccd0d5;
       border-radius: 8px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-family: inherit;
+      background: #fff;
     }
-    textarea { resize: vertical; min-height: 110px; }
+    textarea { resize: vertical; min-height: 90px; }
+
+    /* Panel visual de capas combinables */
+    .panel-efectos {
+      margin-top: 18px;
+      padding: 16px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+    }
+    .panel-efectos h3 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      color: #d62828;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Tarjeta de cada efecto (Lluvia, Explosión, etc.) */
+    .capa-efecto {
+      background: #ffffff;
+      border: 1px solid #dee2e6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .capa-efecto.activa {
+      border-color: #e63946;
+      box-shadow: 0 2px 8px rgba(230, 57, 70, 0.08);
+    }
+    .capa-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.92rem;
+    }
+    .capa-header input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #e63946;
+      cursor: pointer;
+      margin: 0;
+    }
+    .capa-opciones {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #e9ecef;
+    }
+    .capa-efecto.activa .capa-opciones {
+      display: block;
+    }
+    .fila-opciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+    .sub-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #555;
+      margin: 0 0 4px;
+    }
+    .rango-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+    }
+    .rango-wrapper input[type="range"] {
+      padding: 0;
+      flex: 1;
+      accent-color: #e63946;
+      cursor: pointer;
+    }
+    .rango-valor {
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 48px;
+      text-align: right;
+      color: #e63946;
+    }
+    .emoji-custom-box {
+      display: none;
+      margin-top: 8px;
+    }
+
     button {
       width: 100%;
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 12px;
       background: #e63946;
       color: white;
@@ -57,6 +151,17 @@
     button:disabled { background: #ccc; cursor: not-allowed; }
     .btn-secundario { background: #e4e6eb; color: #050505; margin-top: 10px; }
     .btn-secundario:hover { background: #d8dadf; }
+    .btn-probar {
+      width: auto;
+      margin: 0;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      background: #fff;
+      color: #e63946;
+      border: 1px solid #e63946;
+    }
+    .btn-probar:hover { background: #fff0f1; }
+
     .resultado { display: none; margin-top: 22px; text-align: center; border-top: 1px solid #eee; padding-top: 20px; }
     .resultado img { margin: 12px auto; border: 8px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; }
     .enlace-caja {
@@ -206,13 +311,23 @@
     <h1>Crear Carta con QR</h1>
     
     <label for="titulo">Título de la carta</label>
-    <input type="text" id="titulo" placeholder="Ej: ¡Feliz cumpleaños! / Invitación / Para vos">
+    <input type="text" id="titulo" placeholder="Ej: ¡Feliz aniversario! / Para vos">
 
     <label for="sello-input">Sello / Firma del sobre (máx. 8 caracteres o emoji)</label>
-    <input type="text" id="sello-input" maxlength="8" placeholder="Ej: ⭐, ✉️, 🎉, Tu nombre">
+    <input type="text" id="sello-input" maxlength="8" placeholder="Ej: ❤️, ⭐, Tu nombre">
 
     <label for="mensaje">Escribe tu mensaje</label>
     <textarea id="mensaje" placeholder="Escribe aquí el mensaje que aparecerá al abrir el sobre..."></textarea>
+
+    <!-- PANEL DE EFECTOS COMBINABLES -->
+    <div class="panel-efectos">
+      <h3>
+        ✨ Mezclar efectos al abrir
+        <button type="button" class="btn-probar" onclick="probarEfectos()">▶ Probar mezcla</button>
+      </h3>
+      <!-- Las casillas se generan dinámicamente desde JS para mantener el código limpio -->
+      <div id="lista-capas-efectos"></div>
+    </div>
 
     <button id="btn-generar" onclick="generarEnlace()">Generar Carta y QR</button>
 
@@ -269,6 +384,114 @@
     const db = getFirestore(app);
     let yaAbierto = false;
 
+    // Definición de las 4 direcciones combinables
+    const DIRECCIONES_DISPONIBLES = [
+      { id: 'laterales', label: '↔️ Desde los costados', checkedDefault: true, tipoDefault: 'confeti' },
+      { id: 'arriba',    label: '🌧️ Lluvia desde arriba', checkedDefault: false, tipoDefault: 'flores' },
+      { id: 'centro',    label: '💥 Explosión central', checkedDefault: false, tipoDefault: 'corazones' },
+      { id: 'abajo',     label: '🎆 Fuegos artificiales (desde abajo)', checkedDefault: false, tipoDefault: 'estrellas' }
+    ];
+
+    // Lista de efectos que se dispararán al abrir la carta
+    let efectosCartaCargados = [
+      { direccion: 'laterales', tipo: 'confeti', cantidad: 2, emoji: '' }
+    ];
+
+    // Construye dinámicamente las 4 tarjetas con casilla en el creador
+    function inicializarPanelEfectos() {
+      const contenedor = document.getElementById('lista-capas-efectos');
+      contenedor.innerHTML = '';
+
+      DIRECCIONES_DISPONIBLES.forEach(dir => {
+        const activa = dir.checkedDefault ? 'activa' : '';
+        const checked = dir.checkedDefault ? 'checked' : '';
+
+        const html = `
+          <div class="capa-efecto ${activa}" id="card-${dir.id}">
+            <label class="capa-header">
+              <input type="checkbox" id="chk-${dir.id}" ${checked} onchange="toggleCapa('${dir.id}')">
+              <span>${dir.label}</span>
+            </label>
+
+            <div class="capa-opciones">
+              <div class="fila-opciones">
+                <div>
+                  <div class="sub-label">¿Qué cae?</div>
+                  <select id="tipo-${dir.id}" onchange="toggleEmojiCapa('${dir.id}')">
+                    <option value="confeti" ${dir.tipoDefault === 'confeti' ? 'selected' : ''}>Confeti de colores</option>
+                    <option value="corazones" ${dir.tipoDefault === 'corazones' ? 'selected' : ''}>Corazones ❤️</option>
+                    <option value="estrellas" ${dir.tipoDefault === 'estrellas' ? 'selected' : ''}>Estrellas ⭐</option>
+                    <option value="flores" ${dir.tipoDefault === 'flores' ? 'selected' : ''}>Flores / Pétalos 🌸</option>
+                    <option value="custom">Emoji personalizado...</option>
+                  </select>
+                </div>
+
+                <div>
+                  <div class="sub-label">Intensidad</div>
+                  <div class="rango-wrapper">
+                    <input type="range" id="cant-${dir.id}" min="1" max="3" step="1" value="2" oninput="actualizarTextoCantidad('${dir.id}')">
+                    <span id="txt-cant-${dir.id}" class="rango-valor">Media</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="emoji-custom-box" id="box-emoji-${dir.id}">
+                <div class="sub-label">Escribe tus emojis (ej: 🤍✨ o 💍)</div>
+                <input type="text" id="emoji-${dir.id}" maxlength="8" placeholder="Ej: 🤍">
+              </div>
+            </div>
+          </div>
+        `;
+        contenedor.insertAdjacentHTML('beforeend', html);
+      });
+    }
+
+    // Activa o desactiva visualmente una capa al tildar la casilla
+    window.toggleCapa = function(id) {
+      const checked = document.getElementById(`chk-${id}`).checked;
+      const card = document.getElementById(`card-${id}`);
+      card.classList.toggle('activa', checked);
+    };
+
+    // Muestra u oculta el input de emoji personalizado en esa capa específica
+    window.toggleEmojiCapa = function(id) {
+      const tipo = document.getElementById(`tipo-${id}`).value;
+      document.getElementById(`box-emoji-${id}`).style.display = (tipo === 'custom') ? 'block' : 'none';
+    };
+
+    // Actualiza la etiqueta Suave / Media / Intensa de esa capa
+    window.actualizarTextoCantidad = function(id) {
+      const val = document.getElementById(`cant-${id}`).value;
+      const textos = { '1': 'Suave', '2': 'Media', '3': 'Intensa' };
+      document.getElementById(`txt-cant-${id}`).textContent = textos[val] || 'Media';
+    };
+
+    // Recolecta en un arreglo todas las casillas marcadas con su configuración
+    function obtenerEfectosSeleccionados() {
+      const lista = [];
+      DIRECCIONES_DISPONIBLES.forEach(dir => {
+        if (document.getElementById(`chk-${dir.id}`).checked) {
+          lista.push({
+            direccion: dir.id,
+            tipo: document.getElementById(`tipo-${dir.id}`).value,
+            cantidad: parseInt(document.getElementById(`cant-${dir.id}`).value, 10),
+            emoji: document.getElementById(`emoji-${dir.id}`).value.trim()
+          });
+        }
+      });
+      return lista;
+    }
+
+    // Previsualiza todos los efectos seleccionados en simultáneo
+    window.probarEfectos = function() {
+      const seleccionados = obtenerEfectosSeleccionados();
+      if (seleccionados.length === 0) {
+        alert('Marca al menos una casilla para probar el efecto.');
+        return;
+      }
+      lanzarMezclaEfectos(seleccionados);
+    };
+
     function crearIdCorto() {
       const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
       let id = '';
@@ -279,6 +502,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      inicializarPanelEfectos();
+
       const parametros = new URLSearchParams(window.location.search);
       const idCarta = parametros.get('id');
 
@@ -305,6 +530,13 @@
               document.getElementById('firma-mostrada').textContent = '— ' + datos.sello;
             }
             if (datos.titulo) document.title = datos.titulo;
+
+            // Soporte para el nuevo formato (arreglo) y compatibilidad con cartas viejas (objeto único)
+            if (Array.isArray(datos.efectos)) {
+              efectosCartaCargados = datos.efectos;
+            } else if (datos.efecto) {
+              efectosCartaCargados = [datos.efecto];
+            }
           } else {
             alert('No se encontró esta carta o el enlace es incorrecto.');
           }
@@ -319,6 +551,7 @@
       const titulo = document.getElementById('titulo').value.trim();
       const sello = document.getElementById('sello-input').value.trim();
       const mensaje = document.getElementById('mensaje').value.trim();
+      const efectos = obtenerEfectosSeleccionados();
 
       if (!mensaje && !titulo) {
         alert('Escribe al menos un título o un mensaje primero.');
@@ -335,6 +568,7 @@
           titulo: titulo,
           sello: sello,
           mensaje: mensaje,
+          efectos: efectos, // Guardamos el arreglo de capas combinadas
           creado: new Date().toISOString()
         });
 
@@ -361,7 +595,9 @@
 
       document.getElementById('texto-tocar').style.opacity = '0';
       document.getElementById('sobre').classList.add('abierto');
-      lanzarConfetiLateral();
+      
+      // Dispara todas las capas configuradas en simultáneo
+      lanzarMezclaEfectos(efectosCartaCargados);
 
       setTimeout(() => {
         document.getElementById('vista-sobre').style.display = 'none';
@@ -369,13 +605,78 @@
       }, 1100);
     };
 
-    function lanzarConfetiLateral() {
-      if (typeof confetti !== 'function') return;
-      const fin = Date.now() + 2500;
+    // Ejecuta cada efecto del arreglo de forma independiente
+    function lanzarMezclaEfectos(listaEfectos) {
+      if (typeof confetti !== 'function' || !Array.isArray(listaEfectos)) return;
+      listaEfectos.forEach(cfg => ejecutarUnaCapa(cfg));
+    }
+
+    // Dispara una capa individual según su dirección, elemento e intensidad
+    function ejecutarUnaCapa(cfg) {
+      if (!cfg || cfg.tipo === 'ninguno') return;
+
+      let shapes = undefined;
+      let colors = ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'];
+      let scalar = 1;
+
+      if (cfg.tipo === 'corazones') {
+        shapes = [confetti.shapeFromText({ text: '❤️', scalar: 2 })];
+        scalar = 2;
+      } else if (cfg.tipo === 'estrellas') {
+        shapes = [confetti.shapeFromText({ text: '⭐', scalar: 2 })];
+        scalar = 2;
+      } else if (cfg.tipo === 'flores') {
+        shapes = [confetti.shapeFromText({ text: '🌸', scalar: 2 })];
+        scalar = 2;
+      } else if (cfg.tipo === 'custom' && cfg.emoji) {
+        const listaEmojis = Array.from(cfg.emoji).slice(0, 4);
+        shapes = listaEmojis.map(e => confetti.shapeFromText({ text: e, scalar: 2 }));
+        scalar = 2;
+      }
+
+      const factor = cfg.cantidad || 2;
+      const duracion = factor === 1 ? 1500 : factor === 2 ? 2500 : 4000;
+      const particulasPorFrame = factor === 1 ? 1 : factor === 2 ? 3 : 6;
+      const baseOpts = { colors, shapes, scalar };
+      const fin = Date.now() + duracion;
+
+      if (cfg.direccion === 'centro') {
+        confetti({
+          ...baseOpts,
+          particleCount: factor * 40,
+          spread: 95,
+          origin: { x: 0.5, y: 0.55 }
+        });
+        return;
+      }
+
       (function frame() {
-        confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0, y: 0.65 }, colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'] });
-        confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1, y: 0.65 }, colors: ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'] });
-        if (Date.now() < fin) requestAnimationFrame(frame);
+        if (cfg.direccion === 'laterales') {
+          confetti({ ...baseOpts, particleCount: particulasPorFrame, angle: 60, spread: 55, origin: { x: 0, y: 0.65 } });
+          confetti({ ...baseOpts, particleCount: particulasPorFrame, angle: 120, spread: 55, origin: { x: 1, y: 0.65 } });
+        } else if (cfg.direccion === 'arriba') {
+          confetti({
+            ...baseOpts,
+            particleCount: particulasPorFrame,
+            startVelocity: 10,
+            spread: 120,
+            origin: { x: Math.random(), y: 0 },
+            gravity: 0.8
+          });
+        } else if (cfg.direccion === 'abajo') {
+          confetti({
+            ...baseOpts,
+            particleCount: particulasPorFrame,
+            angle: 90,
+            spread: 100,
+            startVelocity: 45,
+            origin: { x: Math.random() * 0.8 + 0.1, y: 1 }
+          });
+        }
+
+        if (Date.now() < fin) {
+          requestAnimationFrame(frame);
+        }
       }());
     }
 
