@@ -25,14 +25,14 @@
     .contenedor-creador {
       background: #ffffff;
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       padding: 28px;
       border-radius: 16px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
     }
     h1 { margin-top: 0; font-size: 1.5rem; text-align: center; color: #222; }
     label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.9rem; color: #333; }
-    input[type="text"], textarea, select {
+    input[type="text"], textarea {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid #ccd0d5;
@@ -60,7 +60,7 @@
       align-items: center;
     }
 
-    /* Tarjeta de cada efecto (Lluvia, Explosión, etc.) */
+    /* Tarjeta de cada dirección */
     .capa-efecto {
       background: #ffffff;
       border: 1px solid #dee2e6;
@@ -98,23 +98,50 @@
     .capa-efecto.activa .capa-opciones {
       display: block;
     }
-    .fila-opciones {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      align-items: end;
-    }
     .sub-label {
       font-size: 0.78rem;
       font-weight: 600;
       color: #555;
-      margin: 0 0 4px;
+      margin: 0 0 6px;
     }
+
+    /* Chips de selección múltiple de elementos */
+    .chips-elementos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip-opcion {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      padding: 6px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #495057;
+      background: #f8f9fa;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .chip-opcion input[type="checkbox"] {
+      display: none;
+    }
+    .chip-opcion:has(input:checked) {
+      background: #fff0f1;
+      border-color: #e63946;
+      color: #d62828;
+    }
+
     .rango-wrapper {
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 38px;
+      height: 30px;
     }
     .rango-wrapper input[type="range"] {
       padding: 0;
@@ -123,15 +150,15 @@
       cursor: pointer;
     }
     .rango-valor {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      min-width: 48px;
+      min-width: 52px;
       text-align: right;
       color: #e63946;
     }
     .emoji-custom-box {
       display: none;
-      margin-top: 8px;
+      margin-bottom: 10px;
     }
 
     button {
@@ -325,7 +352,6 @@
         ✨ Mezclar efectos al abrir
         <button type="button" class="btn-probar" onclick="probarEfectos()">▶ Probar mezcla</button>
       </h3>
-      <!-- Las casillas se generan dinámicamente desde JS para mantener el código limpio -->
       <div id="lista-capas-efectos"></div>
     </div>
 
@@ -384,20 +410,29 @@
     const db = getFirestore(app);
     let yaAbierto = false;
 
-    // Definición de las 4 direcciones combinables
+    // 4 direcciones disponibles con sus valores iniciales
     const DIRECCIONES_DISPONIBLES = [
-      { id: 'laterales', label: '↔️ Desde los costados', checkedDefault: true, tipoDefault: 'confeti' },
-      { id: 'arriba',    label: '🌧️ Lluvia desde arriba', checkedDefault: false, tipoDefault: 'flores' },
-      { id: 'centro',    label: '💥 Explosión central', checkedDefault: false, tipoDefault: 'corazones' },
-      { id: 'abajo',     label: '🎆 Fuegos artificiales (desde abajo)', checkedDefault: false, tipoDefault: 'estrellas' }
+      { id: 'laterales', label: '↔️ Desde los costados', checkedDefault: true,  tiposDefault: ['confeti'] },
+      { id: 'arriba',    label: '🌧️ Lluvia desde arriba', checkedDefault: false, tiposDefault: ['flores'] },
+      { id: 'centro',    label: '💥 Explosión central', checkedDefault: false, tiposDefault: ['corazones'] },
+      { id: 'abajo',     label: '🎆 Fuegos artificiales (desde abajo)', checkedDefault: false, tiposDefault: ['estrellas'] }
     ];
 
-    // Lista de efectos que se dispararán al abrir la carta
+    // Elementos que se pueden tildar juntos dentro de una misma dirección
+    const ELEMENTOS_OPCIONES = [
+      { id: 'confeti',   label: '🎉 Confeti' },
+      { id: 'corazones', label: '❤️ Corazones' },
+      { id: 'estrellas', label: '⭐ Estrellas' },
+      { id: 'flores',    label: '🌸 Flores' },
+      { id: 'custom',    label: '➕ Emoji' }
+    ];
+
+    // Configuración por defecto al abrir cartas sin campo "efectos"
     let efectosCartaCargados = [
-      { direccion: 'laterales', tipo: 'confeti', cantidad: 2, emoji: '' }
+      { direccion: 'laterales', tipos: ['confeti'], cantidad: 2, emoji: '' }
     ];
 
-    // Construye dinámicamente las 4 tarjetas con casilla en el creador
+    // Genera el HTML de cada tarjeta con chips de selección múltiple
     function inicializarPanelEfectos() {
       const contenedor = document.getElementById('lista-capas-efectos');
       contenedor.innerHTML = '';
@@ -405,6 +440,17 @@
       DIRECCIONES_DISPONIBLES.forEach(dir => {
         const activa = dir.checkedDefault ? 'activa' : '';
         const checked = dir.checkedDefault ? 'checked' : '';
+
+        const chipsHTML = ELEMENTOS_OPCIONES.map(el => {
+          const elChecked = dir.tiposDefault.includes(el.id) ? 'checked' : '';
+          const onChangeAttr = (el.id === 'custom') ? `onchange="toggleEmojiCapa('${dir.id}')"` : '';
+          return `
+            <label class="chip-opcion">
+              <input type="checkbox" name="tipo-${dir.id}" value="${el.id}" ${elChecked} ${onChangeAttr}>
+              <span>${el.label}</span>
+            </label>
+          `;
+        }).join('');
 
         const html = `
           <div class="capa-efecto ${activa}" id="card-${dir.id}">
@@ -414,30 +460,20 @@
             </label>
 
             <div class="capa-opciones">
-              <div class="fila-opciones">
-                <div>
-                  <div class="sub-label">¿Qué cae?</div>
-                  <select id="tipo-${dir.id}" onchange="toggleEmojiCapa('${dir.id}')">
-                    <option value="confeti" ${dir.tipoDefault === 'confeti' ? 'selected' : ''}>Confeti de colores</option>
-                    <option value="corazones" ${dir.tipoDefault === 'corazones' ? 'selected' : ''}>Corazones ❤️</option>
-                    <option value="estrellas" ${dir.tipoDefault === 'estrellas' ? 'selected' : ''}>Estrellas ⭐</option>
-                    <option value="flores" ${dir.tipoDefault === 'flores' ? 'selected' : ''}>Flores / Pétalos 🌸</option>
-                    <option value="custom">Emoji personalizado...</option>
-                  </select>
-                </div>
-
-                <div>
-                  <div class="sub-label">Intensidad</div>
-                  <div class="rango-wrapper">
-                    <input type="range" id="cant-${dir.id}" min="1" max="3" step="1" value="2" oninput="actualizarTextoCantidad('${dir.id}')">
-                    <span id="txt-cant-${dir.id}" class="rango-valor">Media</span>
-                  </div>
-                </div>
+              <div class="sub-label">¿Qué cae? (puedes elegir varios a la vez)</div>
+              <div class="chips-elementos">
+                ${chipsHTML}
               </div>
 
               <div class="emoji-custom-box" id="box-emoji-${dir.id}">
                 <div class="sub-label">Escribe tus emojis (ej: 🤍✨ o 💍)</div>
                 <input type="text" id="emoji-${dir.id}" maxlength="8" placeholder="Ej: 🤍">
+              </div>
+
+              <div class="sub-label">Intensidad</div>
+              <div class="rango-wrapper">
+                <input type="range" id="cant-${dir.id}" min="1" max="3" step="1" value="2" oninput="actualizarTextoCantidad('${dir.id}')">
+                <span id="txt-cant-${dir.id}" class="rango-valor">Media</span>
               </div>
             </div>
           </div>
@@ -446,47 +482,52 @@
       });
     }
 
-    // Activa o desactiva visualmente una capa al tildar la casilla
+    // Activa o desactiva una tarjeta de dirección
     window.toggleCapa = function(id) {
       const checked = document.getElementById(`chk-${id}`).checked;
-      const card = document.getElementById(`card-${id}`);
-      card.classList.toggle('activa', checked);
+      document.getElementById(`card-${id}`).classList.toggle('activa', checked);
     };
 
-    // Muestra u oculta el input de emoji personalizado en esa capa específica
+    // Muestra u oculta el campo de texto para emojis personalizados
     window.toggleEmojiCapa = function(id) {
-      const tipo = document.getElementById(`tipo-${id}`).value;
-      document.getElementById(`box-emoji-${id}`).style.display = (tipo === 'custom') ? 'block' : 'none';
+      const customChk = document.querySelector(`input[name="tipo-${id}"][value="custom"]`);
+      document.getElementById(`box-emoji-${id}`).style.display = customChk && customChk.checked ? 'block' : 'none';
     };
 
-    // Actualiza la etiqueta Suave / Media / Intensa de esa capa
+    // Actualiza la etiqueta Suave / Media / Intensa
     window.actualizarTextoCantidad = function(id) {
       const val = document.getElementById(`cant-${id}`).value;
       const textos = { '1': 'Suave', '2': 'Media', '3': 'Intensa' };
       document.getElementById(`txt-cant-${id}`).textContent = textos[val] || 'Media';
     };
 
-    // Recolecta en un arreglo todas las casillas marcadas con su configuración
+    // Recolecta las direcciones marcadas y todos los elementos tildados en cada una
     function obtenerEfectosSeleccionados() {
       const lista = [];
       DIRECCIONES_DISPONIBLES.forEach(dir => {
         if (document.getElementById(`chk-${dir.id}`).checked) {
-          lista.push({
-            direccion: dir.id,
-            tipo: document.getElementById(`tipo-${dir.id}`).value,
-            cantidad: parseInt(document.getElementById(`cant-${dir.id}`).value, 10),
-            emoji: document.getElementById(`emoji-${dir.id}`).value.trim()
-          });
+          const tiposMarcados = Array.from(
+            document.querySelectorAll(`input[name="tipo-${dir.id}"]:checked`)
+          ).map(el => el.value);
+
+          if (tiposMarcados.length > 0) {
+            lista.push({
+              direccion: dir.id,
+              tipos: tiposMarcados,
+              cantidad: parseInt(document.getElementById(`cant-${dir.id}`).value, 10),
+              emoji: document.getElementById(`emoji-${dir.id}`).value.trim()
+            });
+          }
         }
       });
       return lista;
     }
 
-    // Previsualiza todos los efectos seleccionados en simultáneo
+    // Prueba la mezcla completa desde el creador
     window.probarEfectos = function() {
       const seleccionados = obtenerEfectosSeleccionados();
       if (seleccionados.length === 0) {
-        alert('Marca al menos una casilla para probar el efecto.');
+        alert('Marca al menos una dirección y un elemento para probar.');
         return;
       }
       lanzarMezclaEfectos(seleccionados);
@@ -531,7 +572,7 @@
             }
             if (datos.titulo) document.title = datos.titulo;
 
-            // Soporte para el nuevo formato (arreglo) y compatibilidad con cartas viejas (objeto único)
+            // Compatibilidad con versiones anteriores (objeto único o "tipo" en vez de "tipos")
             if (Array.isArray(datos.efectos)) {
               efectosCartaCargados = datos.efectos;
             } else if (datos.efecto) {
@@ -568,7 +609,7 @@
           titulo: titulo,
           sello: sello,
           mensaje: mensaje,
-          efectos: efectos, // Guardamos el arreglo de capas combinadas
+          efectos: efectos,
           creado: new Date().toISOString()
         });
 
@@ -595,8 +636,6 @@
 
       document.getElementById('texto-tocar').style.opacity = '0';
       document.getElementById('sobre').classList.add('abierto');
-      
-      // Dispara todas las capas configuradas en simultáneo
       lanzarMezclaEfectos(efectosCartaCargados);
 
       setTimeout(() => {
@@ -605,59 +644,56 @@
       }, 1100);
     };
 
-    // Ejecuta cada efecto del arreglo de forma independiente
+    // Ejecuta todas las capas configuradas en simultáneo
     function lanzarMezclaEfectos(listaEfectos) {
       if (typeof confetti !== 'function' || !Array.isArray(listaEfectos)) return;
       listaEfectos.forEach(cfg => ejecutarUnaCapa(cfg));
     }
 
-    // Dispara una capa individual según su dirección, elemento e intensidad
+    // Dispara una dirección mezclando todos los tipos seleccionados dentro de ella
     function ejecutarUnaCapa(cfg) {
-      if (!cfg || cfg.tipo === 'ninguno') return;
+      if (!cfg) return;
 
-      let shapes = undefined;
-      let colors = ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'];
-      let scalar = 1;
+      // Normaliza a arreglo para soportar cartas guardadas con el formato anterior
+      const tipos = Array.isArray(cfg.tipos) ? cfg.tipos : (cfg.tipo ? [cfg.tipo] : []);
+      if (tipos.length === 0 || (tipos.length === 1 && tipos[0] === 'ninguno')) return;
 
-      if (cfg.tipo === 'corazones') {
-        shapes = [confetti.shapeFromText({ text: '❤️', scalar: 2 })];
-        scalar = 2;
-      } else if (cfg.tipo === 'estrellas') {
-        shapes = [confetti.shapeFromText({ text: '⭐', scalar: 2 })];
-        scalar = 2;
-      } else if (cfg.tipo === 'flores') {
-        shapes = [confetti.shapeFromText({ text: '🌸', scalar: 2 })];
-        scalar = 2;
-      } else if (cfg.tipo === 'custom' && cfg.emoji) {
-        const listaEmojis = Array.from(cfg.emoji).slice(0, 4);
-        shapes = listaEmojis.map(e => confetti.shapeFromText({ text: e, scalar: 2 }));
-        scalar = 2;
-      }
+      const colors = ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'];
+      const variantes = [];
+
+      // Arma las variantes (confeti clásico + cada emoji seleccionado)
+      tipos.forEach(t => {
+        if (t === 'confeti') {
+          variantes.push({ colors, scalar: 1 });
+        } else if (t === 'corazones') {
+          variantes.push({ shapes: [confetti.shapeFromText({ text: '❤️', scalar: 2 })], scalar: 2 });
+        } else if (t === 'estrellas') {
+          variantes.push({ shapes: [confetti.shapeFromText({ text: '⭐', scalar: 2 })], scalar: 2 });
+        } else if (t === 'flores') {
+          variantes.push({ shapes: [confetti.shapeFromText({ text: '🌸', scalar: 2 })], scalar: 2 });
+        } else if (t === 'custom' && cfg.emoji) {
+          const listaEmojis = Array.from(cfg.emoji).slice(0, 4);
+          listaEmojis.forEach(e => {
+            variantes.push({ shapes: [confetti.shapeFromText({ text: e, scalar: 2 })], scalar: 2 });
+          });
+        }
+      });
+
+      if (variantes.length === 0) return;
 
       const factor = cfg.cantidad || 2;
       const duracion = factor === 1 ? 1500 : factor === 2 ? 2500 : 4000;
-      const particulasPorFrame = factor === 1 ? 1 : factor === 2 ? 3 : 6;
-      const baseOpts = { colors, shapes, scalar };
       const fin = Date.now() + duracion;
 
-      if (cfg.direccion === 'centro') {
-        confetti({
-          ...baseOpts,
-          particleCount: factor * 40,
-          spread: 95,
-          origin: { x: 0.5, y: 0.55 }
-        });
-        return;
-      }
-
-      (function frame() {
+      // Función auxiliar para disparar una partícula o ráfaga según la dirección
+      function emitir(opts, particulas) {
         if (cfg.direccion === 'laterales') {
-          confetti({ ...baseOpts, particleCount: particulasPorFrame, angle: 60, spread: 55, origin: { x: 0, y: 0.65 } });
-          confetti({ ...baseOpts, particleCount: particulasPorFrame, angle: 120, spread: 55, origin: { x: 1, y: 0.65 } });
+          confetti({ ...opts, particleCount: particulas, angle: 60, spread: 55, origin: { x: 0, y: 0.65 } });
+          confetti({ ...opts, particleCount: particulas, angle: 120, spread: 55, origin: { x: 1, y: 0.65 } });
         } else if (cfg.direccion === 'arriba') {
           confetti({
-            ...baseOpts,
-            particleCount: particulasPorFrame,
+            ...opts,
+            particleCount: particulas,
             startVelocity: 10,
             spread: 120,
             origin: { x: Math.random(), y: 0 },
@@ -665,14 +701,35 @@
           });
         } else if (cfg.direccion === 'abajo') {
           confetti({
-            ...baseOpts,
-            particleCount: particulasPorFrame,
+            ...opts,
+            particleCount: particulas,
             angle: 90,
             spread: 100,
             startVelocity: 45,
             origin: { x: Math.random() * 0.8 + 0.1, y: 1 }
           });
         }
+      }
+
+      // Explosión central: divide la cantidad entre todas las variantes elegidas
+      if (cfg.direccion === 'centro') {
+        const porVariante = Math.max(8, Math.round((factor * 45) / variantes.length));
+        variantes.forEach(v => {
+          confetti({
+            ...v,
+            particleCount: porVariante,
+            spread: 95,
+            origin: { x: 0.5, y: 0.55 }
+          });
+        });
+        return;
+      }
+
+      // Para laterales, lluvia y fuegos: va alternando aleatoriamente entre los elementos elegidos
+      const particulasPorFrame = factor === 1 ? 1 : factor === 2 ? 2 : 4;
+      (function frame() {
+        const v = variantes[Math.floor(Math.random() * variantes.length)];
+        emitir(v, particulasPorFrame);
 
         if (Date.now() < fin) {
           requestAnimationFrame(frame);
