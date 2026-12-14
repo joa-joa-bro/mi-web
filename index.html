@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tienes una carta</title>
-  <!-- Librería de confeti que soporta formas y emojis personalizados -->
+  <!-- Versión 1.9.3 para soportar emojis con confetti.shapeFromText -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -413,29 +413,29 @@
     // 4 direcciones disponibles con sus valores iniciales
     const DIRECCIONES_DISPONIBLES = [
       { id: 'laterales', label: '↔️ Desde los costados', checkedDefault: true,  tiposDefault: ['confeti'] },
-      { id: 'arriba',    label: '🌧️ Lluvia desde arriba', checkedDefault: false, tiposDefault: ['flores'] },
-      { id: 'centro',    label: '💥 Explosión central', checkedDefault: false, tiposDefault: ['corazones'] },
-      { id: 'abajo',     label: '🎆 Fuegos artificiales (desde abajo)', checkedDefault: false, tiposDefault: ['estrellas'] }
+      { id: 'arriba',    label: '🌧️ Lluvia desde arriba', checkedDefault: false, tiposDefault: ['🌸'] },
+      { id: 'centro',    label: '💥 Explosión central', checkedDefault: false, tiposDefault: ['❤️'] },
+      { id: 'abajo',     label: '🎆 Fuegos artificiales (desde abajo)', checkedDefault: false, tiposDefault: ['⭐'] }
     ];
 
     // Elementos que se pueden tildar juntos dentro de una misma dirección
     const ELEMENTOS_OPCIONES = [
-{ id: 'confeti',     label: '🎉 Confeti' },
-      { id: '❤️',          label: '❤️ Corazón' },
-      { id: '💖',          label: '💖 Brillante' },
-      { id: '🤍',          label: '🤍 Blanco' },
-      { id: '⭐',          label: '⭐ Estrella' },
-      { id: '✨',          label: '✨ Destellos' },
-      { id: '🌸',          label: '🌸 Flor' },
-      { id: '🌹',          label: '🌹 Rosa' },
-      { id: '🦋',          label: '🦋 Mariposa' },
-      { id: '🎈',          label: '🎈 Globo' },
-      { id: '🎂',          label: '🎂 Torta' },
-      { id: '🎁',          label: '🎁 Regalo' },
-      { id: '💍',          label: '💍 Anillo' },
-      { id: '🍀',          label: '🍀 Trébol' },
-      { id: '🔥',          label: '🔥 Fuego' },
-      { id: 'custom',      label: '➕ Otro emoji' }   
+      { id: 'confeti', label: '🎉 Confeti' },
+      { id: '❤️',      label: '❤️ Corazón' },
+      { id: '💖',      label: '💖 Brillante' },
+      { id: '🤍',      label: '🤍 Blanco' },
+      { id: '⭐',      label: '⭐ Estrella' },
+      { id: '✨',      label: '✨ Destellos' },
+      { id: '🌸',      label: '🌸 Flor' },
+      { id: '🌹',      label: '🌹 Rosa' },
+      { id: '🦋',      label: '🦋 Mariposa' },
+      { id: '🎈',      label: '🎈 Globo' },
+      { id: '🎂',      label: '🎂 Torta' },
+      { id: '🎁',      label: '🎁 Regalo' },
+      { id: '💍',      label: '💍 Anillo' },
+      { id: '🍀',      label: '🍀 Trébol' },
+      { id: '🔥',      label: '🔥 Fuego' },
+      { id: 'custom',  label: '➕ Otro emoji' }
     ];
 
     // Configuración por defecto al abrir cartas sin campo "efectos"
@@ -583,7 +583,6 @@
             }
             if (datos.titulo) document.title = datos.titulo;
 
-            // Compatibilidad con versiones anteriores (objeto único o "tipo" en vez de "tipos")
             if (Array.isArray(datos.efectos)) {
               efectosCartaCargados = datos.efectos;
             } else if (datos.efecto) {
@@ -665,28 +664,25 @@
     function ejecutarUnaCapa(cfg) {
       if (!cfg) return;
 
-      // Normaliza a arreglo para soportar cartas guardadas con el formato anterior
       const tipos = Array.isArray(cfg.tipos) ? cfg.tipos : (cfg.tipo ? [cfg.tipo] : []);
       if (tipos.length === 0 || (tipos.length === 1 && tipos[0] === 'ninguno')) return;
 
       const colors = ['#e63946', '#ffb703', '#ff758f', '#4cc9f0', '#a8dadc'];
       const variantes = [];
+      const mapaViejos = { corazones: '❤️', estrellas: '⭐', flores: '🌸' };
 
-      // Arma las variantes (confeti clásico + cada emoji seleccionado)
+      // Arma las variantes: confeti clásico + cualquier emoji de las casillas o personalizado
       tipos.forEach(t => {
         if (t === 'confeti') {
           variantes.push({ colors, scalar: 1 });
-        } else if (t === 'corazones') {
-          variantes.push({ shapes: [confetti.shapeFromText({ text: '❤️', scalar: 2 })], scalar: 2 });
-        } else if (t === 'estrellas') {
-          variantes.push({ shapes: [confetti.shapeFromText({ text: '⭐', scalar: 2 })], scalar: 2 });
-        } else if (t === 'flores') {
-          variantes.push({ shapes: [confetti.shapeFromText({ text: '🌸', scalar: 2 })], scalar: 2 });
         } else if (t === 'custom' && cfg.emoji) {
           const listaEmojis = Array.from(cfg.emoji).slice(0, 4);
           listaEmojis.forEach(e => {
             variantes.push({ shapes: [confetti.shapeFromText({ text: e, scalar: 2 })], scalar: 2 });
           });
+        } else if (t !== 'custom') {
+          const emojiTexto = mapaViejos[t] || t;
+          variantes.push({ shapes: [confetti.shapeFromText({ text: emojiTexto, scalar: 2 })], scalar: 2 });
         }
       });
 
@@ -696,7 +692,6 @@
       const duracion = factor === 1 ? 1500 : factor === 2 ? 2500 : 4000;
       const fin = Date.now() + duracion;
 
-      // Función auxiliar para disparar una partícula o ráfaga según la dirección
       function emitir(opts, particulas) {
         if (cfg.direccion === 'laterales') {
           confetti({ ...opts, particleCount: particulas, angle: 60, spread: 55, origin: { x: 0, y: 0.65 } });
@@ -722,7 +717,6 @@
         }
       }
 
-      // Explosión central: divide la cantidad entre todas las variantes elegidas
       if (cfg.direccion === 'centro') {
         const porVariante = Math.max(8, Math.round((factor * 45) / variantes.length));
         variantes.forEach(v => {
@@ -736,7 +730,6 @@
         return;
       }
 
-      // Para laterales, lluvia y fuegos: va alternando aleatoriamente entre los elementos elegidos
       const particulasPorFrame = factor === 1 ? 1 : factor === 2 ? 2 : 4;
       (function frame() {
         const v = variantes[Math.floor(Math.random() * variantes.length)];
