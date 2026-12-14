@@ -443,6 +443,18 @@
       { direccion: 'laterales', tipos: ['confeti'], cantidad: 2, emoji: '' }
     ];
 
+    // Caché de formas de emojis para evitar recrearlas y mejorar rendimiento en móviles
+    const cacheFormasEmoji = {};
+    function obtenerFormaEmoji(texto) {
+      if (!cacheFormasEmoji[texto]) {
+        cacheFormasEmoji[texto] = confetti.shapeFromText({ text: texto, scalar: 1.5 });
+      }
+      return cacheFormasEmoji[texto];
+    }
+
+    // Detecta si es celular (iPhone/Android) para evitar saturación en Safari
+    const esCelular = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
     // Genera el HTML de cada tarjeta con chips de selección múltiple
     function inicializarPanelEfectos() {
       const contenedor = document.getElementById('lista-capas-efectos');
@@ -478,7 +490,7 @@
 
               <div class="emoji-custom-box" id="box-emoji-${dir.id}">
                 <div class="sub-label">Escribe tus emojis (ej: 🤍✨ o 💍)</div>
-                <input type="text" id="emoji-${dir.id}" maxlength="128" placeholder="Ej: 🤍">
+                <input type="text" id="emoji-${dir.id}" placeholder="Ej: 🤍">
               </div>
 
               <div class="sub-label">Intensidad</div>
@@ -676,13 +688,13 @@
         if (t === 'confeti') {
           variantes.push({ colors, scalar: 1 });
         } else if (t === 'custom' && cfg.emoji) {
-          const listaEmojis = Array.from(cfg.emoji).slice(0, 128);
+          const listaEmojis = Array.from(cfg.emoji);
           listaEmojis.forEach(e => {
-            variantes.push({ shapes: [confetti.shapeFromText({ text: e, scalar: 2 })], scalar: 2 });
+            variantes.push({ shapes: [obtenerFormaEmoji(e)], scalar: 1.5, flat: true });
           });
         } else if (t !== 'custom') {
           const emojiTexto = mapaViejos[t] || t;
-          variantes.push({ shapes: [confetti.shapeFromText({ text: emojiTexto, scalar: 2 })], scalar: 2 });
+          variantes.push({ shapes: [obtenerFormaEmoji(emojiTexto)], scalar: 1.5, flat: true });
         }
       });
 
@@ -718,7 +730,8 @@
       }
 
       if (cfg.direccion === 'centro') {
-        const porVariante = Math.max(8, Math.round((factor * 45) / variantes.length));
+        const total = esCelular ? factor * 20 : factor * 45;
+        const porVariante = Math.max(4, Math.round(total / variantes.length));
         variantes.forEach(v => {
           confetti({
             ...v,
@@ -730,15 +743,20 @@
         return;
       }
 
-      const particulasPorFrame = factor === 1 ? 1 : factor === 2 ? 2 : 4;
-      (function frame() {
-        const v = variantes[Math.floor(Math.random() * variantes.length)];
-        emitir(v, particulasPorFrame);
+      // En celular dispara cada 120ms para evitar cuadros blancos en Safari
+      const particulasPorRafaga = esCelular
+        ? (factor === 1 ? 1 : factor === 2 ? 2 : 3)
+        : (factor === 1 ? 1 : factor === 2 ? 2 : 4);
+      const intervaloMs = esCelular ? 120 : 35;
 
-        if (Date.now() < fin) {
-          requestAnimationFrame(frame);
+      const timer = setInterval(() => {
+        const v = variantes[Math.floor(Math.random() * variantes.length)];
+        emitir(v, particulasPorRafaga);
+
+        if (Date.now() >= fin) {
+          clearInterval(timer);
         }
-      }());
+      }, intervaloMs);
     }
 
     window.copiarEnlace = function() {
