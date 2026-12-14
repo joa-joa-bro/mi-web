@@ -478,7 +478,7 @@
 
               <div class="emoji-custom-box" id="box-emoji-${dir.id}">
                 <div class="sub-label">Escribe tus emojis (ej: 🤍✨ o 💍)</div>
-                <input type="text" id="emoji-${dir.id}" maxlength="8" placeholder="Ej: 🤍">
+                <input type="text" id="emoji-${dir.id}" maxlength="128" placeholder="Ej: 🤍">
               </div>
 
               <div class="sub-label">Intensidad</div>
@@ -676,7 +676,7 @@
         if (t === 'confeti') {
           variantes.push({ colors, scalar: 1 });
         } else if (t === 'custom' && cfg.emoji) {
-          const listaEmojis = Array.from(cfg.emoji).slice(0, 4);
+          const listaEmojis = Array.from(cfg.emoji).slice(0, 128);
           listaEmojis.forEach(e => {
             variantes.push({ shapes: [confetti.shapeFromText({ text: e, scalar: 2 })], scalar: 2 });
           });
